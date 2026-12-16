@@ -1,12 +1,14 @@
+export default async function UserProfile({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}) {
+	const { id } = await params;
 
-
-export default function UserProfile({params} :any) {
 	return (
-		<>
-			<div className="flex">
-                <h2 className="text text-center">Profile PageI</h2>
-                <p>{params.id}</p>
-			</div>
-		</>
+		<div className="flex flex-col items-center">
+			<h2 className="text-center">Profile Page</h2>
+			<p>User ID: {id}</p>
+		</div>
 	);
 }

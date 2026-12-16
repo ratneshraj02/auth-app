@@ -39,7 +39,7 @@ export async function POST(request: NextRequest, response: NextResponse) {
 
 		//create token
 		const token = await jwt.sign(tokenData, process.env.TOKEN_SECRET!, {
-			expiresIn: '1d',
+			expiresIn: '1h',
 		});
 
 		const response = NextResponse.json(
