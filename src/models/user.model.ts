@@ -1,20 +1,17 @@
-import mongoose, { mongo, Schema } from 'mongoose';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import mongoose, { Schema } from 'mongoose';
 
 const userSchema = new Schema(
 	{
 		username: {
 			type: String,
-			required: [true, 'Please provide username'],
+			required: [true, 'Please provide a username'],
 			lowercase: true,
 			trim: true,
 			unique: true,
 		},
-
 		email: {
 			type: String,
-			required: [true, 'Pleas provide email'],
+			required: [true, 'Please provide an email'],
 			unique: true,
 			lowercase: true,
 			trim: true,
@@ -28,24 +25,20 @@ const userSchema = new Schema(
 			type: Boolean,
 			default: false,
 		},
-		forgotPasswordToken: {
-			type: String,
+		isAdmin: {
+			type: Boolean,
+			default: false,
 		},
-		forgotPasswordTokenExpiry: {
-			type: String,
-		},
-		verifyToken: {
-			type: String,
-		},
-		verifyTokenExpiry: {
-			type: String,
-		},
+		forgotPasswordToken: String,
+		forgotPasswordTokenExpiry: Date,
+		verifyToken: String,
+		verifyTokenExpiry: Date,
 	},
 	{
 		timestamps: true,
 	},
 );
 
-const User = mongoose.models.users || mongoose.model('User', userSchema);
+const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 export default User;

@@ -1,23 +1,27 @@
 import mongoose from 'mongoose';
 
+type ConnectionObject = {
+	isConnected?: number;
+};
+
+const connection: ConnectionObject = {};
+
 export default async function connectDB() {
+	if (connection.isConnected) {
+		return;
+	}
+
 	try {
-		const mongoUrl: string = process.env.MONGODB_URL!;
-		const connection = await mongoose.connect(mongoUrl);
+		const mongoUrl = process.env.MONGODB_URL;
+		if (!mongoUrl) {
+			throw new Error('MONGODB_URL is not defined');
+		}
 
-		connection.connection.on('connected', () => {
-			console.log(connection.connection.host);
-			console.log('DB connected successfully!!');
-		});
-
-		connection.connection.on('error', (error) => {
-			console.log(
-				'MongoDB connection error. Please make sure MongoDB is running',
-				error,
-			);
-		});
+		const db = await mongoose.connect(mongoUrl);
+		connection.isConnected = db.connections[0].readyState;
+		console.log('MongoDB connected:', db.connection.host);
 	} catch (error) {
-		console.log('Something went wrong!!');
-		console.log('DB Error : ', error);
+		console.error('MongoDB connection error:', error);
+		throw error;
 	}
 }

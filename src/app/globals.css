@@ -1,26 +1,76 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #faf7f2;
+  --foreground: #1c1a17;
+  --muted: #6b665f;
+  --surface: #ffffff;
+  --surface-2: #f3eee7;
+  --border: #e6dfd4;
+  --accent: #c96a2b;
+  --accent-hover: #b85c20;
+  --accent-soft: #f6e8de;
+  --danger: #c0392b;
+  --success: #2f7a57;
+  --ring: rgba(201, 106, 43, 0.25);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #141311;
+    --foreground: #f3eee8;
+    --muted: #a8a29a;
+    --surface: #1c1a18;
+    --surface-2: #23211e;
+    --border: #34312d;
+    --accent: #e07a3a;
+    --accent-hover: #ee8a4d;
+    --accent-soft: #3a271d;
+    --danger: #e06257;
+    --success: #5fb38a;
+    --ring: rgba(224, 122, 58, 0.28);
   }
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--foreground);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.auth-grid {
+  background-image:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 0);
+  background-size: 28px 28px;
 }

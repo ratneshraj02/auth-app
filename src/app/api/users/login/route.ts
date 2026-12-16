@@ -1,58 +1,60 @@
-import connectDB from '@/app/db/db';
-import User from '@/models/user.model';
-import { NextResponse, NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import connectDB from '@/app/db/db';
+import User from '@/models/user.model';
 
-connectDB();
-
-export async function POST(request: NextRequest, response: NextResponse) {
+export async function POST(request: NextRequest) {
 	try {
-		const requestBody = await request.json();
+		await connectDB();
 
-		const { email, password } = requestBody;
+		const { email, password } = await request.json();
 
-		//check user is exists or not
-		const user = await User.findOne({ email });
+		if (!email || !password) {
+			return NextResponse.json(
+				{ error: 'Email and password are required' },
+				{ status: 400 },
+			);
+		}
 
+		const user = await User.findOne({ email: email.toLowerCase() });
 		if (!user) {
 			return NextResponse.json(
-				{ message: 'User does not exist' },
-				{ status: 400 },
+				{ error: 'Invalid email or password' },
+				{ status: 401 },
 			);
 		}
 
-		//check the password
-		const validatePassword = await bcrypt.compare(password, user.password);
-
-		if (!validatePassword) {
+		const validPassword = await bcrypt.compare(password, user.password);
+		if (!validPassword) {
 			return NextResponse.json(
-				{ message: 'Invalid email and Password' },
-				{ status: 400 },
+				{ error: 'Invalid email or password' },
+				{ status: 401 },
 			);
 		}
 
-		//create token data
-		const tokenData = {
-			id: user._id,
-		};
-
-		//create token
-		const token = await jwt.sign(tokenData, process.env.TOKEN_SECRET!, {
-			expiresIn: '1h',
-		});
+		const token = jwt.sign(
+			{ id: user._id, email: user.email, username: user.username },
+			process.env.TOKEN_SECRET!,
+			{ expiresIn: '1d' },
+		);
 
 		const response = NextResponse.json(
-			{ message: 'Login Successfully', success: true },
+			{ message: 'Login successful', success: true },
 			{ status: 200 },
 		);
 
-        response.cookies.set('token', token, { httpOnly: true });
+		response.cookies.set('token', token, {
+			httpOnly: true,
+			secure: process.env.NODE_ENV === 'production',
+			sameSite: 'lax',
+			path: '/',
+			maxAge: 60 * 60 * 24,
+		});
 
-        return response;
-        
-
-	} catch (error: any) {
-		return NextResponse.json({ error: error.message }, { status: 500 });
+		return response;
+	} catch (error: unknown) {
+		const message = error instanceof Error ? error.message : 'Internal server error';
+		return NextResponse.json({ error: message }, { status: 500 });
 	}
 }

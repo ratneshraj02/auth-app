@@ -1,68 +1,65 @@
-import connectDB from '@/app/db/db';
-import User from '@/models/user.model';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
+import connectDB from '@/app/db/db';
+import User from '@/models/user.model';
+import { sendMail } from '@/helpers/mailer';
 
-
-connectDB();
-
-export async function POST(request: NextRequest, response: NextResponse) {
+export async function POST(request: NextRequest) {
 	try {
-        const requestBody = await request.json();
-        const { username, email, password } = requestBody;
-        
-		//validation
-		if (!username) {
+		await connectDB();
+
+		const { username, email, password } = await request.json();
+
+		if (!username || !email || !password) {
 			return NextResponse.json(
-				{ message: 'username is required' },
-				{ status: 402 },
-			);
-		}
-
-		if (!email) {
-			return NextResponse.json(
-				{ message: 'email is required' },
-				{ status: 402 },
-			);
-		}
-
-		if (!password) {
-			NextResponse.json({ message: 'password is required' }, { status: 402 });
-
-			if (password.length >= 8) {
-				return NextResponse.json(
-					{ message: 'password must be eight or more character' },
-					{ status: 402 },
-				);
-			}
-		}
-
-		//check if user is exist or not
-		const existingUser = await User.findOne({ email });
-
-		if (existingUser) {
-			return NextResponse.json(
-				{ message: 'User already exist!' },
+				{ error: 'Username, email, and password are required' },
 				{ status: 400 },
 			);
 		}
 
-		//hash password
-		const salt = await bcrypt.genSalt(10);
-		const hashPassword = await bcrypt.hash(password, salt);
+		if (password.length < 8) {
+			return NextResponse.json(
+				{ error: 'Password must be at least 8 characters' },
+				{ status: 400 },
+			);
+		}
 
-		//create user
+		const existingUser = await User.findOne({
+			$or: [{ email: email.toLowerCase() }, { username: username.toLowerCase() }],
+		});
+
+		if (existingUser) {
+			return NextResponse.json(
+				{ error: 'A user with that email or username already exists' },
+				{ status: 409 },
+			);
+		}
+
+		const salt = await bcrypt.genSalt(10);
+		const hashedPassword = await bcrypt.hash(password, salt);
+
 		const user = await User.create({
 			username,
 			email,
-			password: hashPassword,
+			password: hashedPassword,
 		});
 
+		// Attempt to send verification email, but don't fail signup if mail isn't configured.
+		try {
+			await sendMail({ email, emailType: 'VERIFY', userId: user._id.toString() });
+		} catch (mailError) {
+			console.error('Verification email could not be sent:', mailError);
+		}
+
 		return NextResponse.json(
-			{ message: 'User created successfully', success: true },
+			{
+				message: 'Account created successfully. Please verify your email.',
+				success: true,
+			},
 			{ status: 201 },
 		);
-	} catch (error: any) {
-		return NextResponse.json({ error: error.message }, { status: 500 });
+	} catch (error: unknown) {
+		const message = error instanceof Error ? error.message : 'Internal server error';
+		return NextResponse.json({ error: message }, { status: 500 });
 	}
 }

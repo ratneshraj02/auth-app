@@ -1,14 +1,23 @@
-import { NextResponse, NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
 import jwt from 'jsonwebtoken';
 
-export function getDataFromToken(request: NextRequest) {
+type TokenPayload = {
+	id: string;
+	email?: string;
+	username?: string;
+};
+
+export function getDataFromToken(request: NextRequest): string | null {
 	try {
-		const token = request.cookies.get('token')?.value || '';
+		const token = request.cookies.get('token')?.value;
+		if (!token) return null;
 
-		const decodedToken: any = jwt.verify(token, process.env.TOKEN_SECRET!);
+		const secret = process.env.TOKEN_SECRET;
+		if (!secret) return null;
 
-		return decodedToken.id;
-	} catch (error: any) {
-		throw new Error(error.message);
+		const decoded = jwt.verify(token, secret) as TokenPayload;
+		return decoded.id ?? null;
+	} catch {
+		return null;
 	}
 }
